@@ -43,7 +43,7 @@ class ShiftsFilter
     /**
      * Show shifts of the current user independent of their occupancy
      */
-    private bool $ownShifts = true;
+    private bool $ownShifts = false;
 
     /**
      * ShiftsFilter constructor.
