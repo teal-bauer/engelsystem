@@ -449,6 +449,8 @@ function view_user_shifts()
                 'set_yesterday' => __('Yesterday'),
                 'set_today'     => __('Today'),
                 'set_tomorrow'  => __('Tomorrow'),
+                'move_day_back' => __('shifts.filter.day_back'),
+                'move_day_forward' => __('shifts.filter.day_forward'),
                 'set_last_8h'   => __('last 8h'),
                 'set_last_4h'   => __('last 4h'),
                 'set_next_4h'   => __('next 4h'),

@@ -895,6 +895,12 @@ msgstr "Engel"
 msgid "shifts.filter.own"
 msgstr "Eigene Schichten immer anzeigen"
 
+msgid "shifts.filter.day_back"
+msgstr "-1 Tag"
+
+msgid "shifts.filter.day_forward"
+msgstr "+1 Tag"
+
 msgid "oauth2.scope.openid"
 msgstr "Deine Benutzer-ID und wann du dich angemeldet hast"
 

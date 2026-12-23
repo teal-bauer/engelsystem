@@ -113,6 +113,30 @@ ready(() => {
     }
   };
 
+  /**
+   * Moves the selected range by whole days, if both days can be selected
+   *
+   * @param {MouseEvent} event
+   */
+  const onClickMoveDate = (event) => {
+    const days = Number(event.currentTarget.dataset.days);
+    const moved = ['start', 'end'].map((name) => {
+      const day = document.getElementById(`${name}_day`);
+      const time = document.getElementById(`${name}_time`);
+      const date = new Date(`${day.value}T${time.value}`);
+      date.setDate(date.getDate() + days);
+
+      return { day, date };
+    });
+
+    if (moved.every(({ day, date }) => [...day.options].some((option) => option.value === formatDay(date)))) {
+      setInput(moved[0].date, moved[1].date);
+    }
+  };
+
+  document.querySelectorAll('.move-date').forEach((element) => {
+    element.addEventListener('click', onClickMoveDate);
+  });
   document.querySelectorAll('.set-date').forEach((element) => {
     element.addEventListener('click', onClickDate);
   });

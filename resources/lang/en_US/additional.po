@@ -1013,6 +1013,12 @@ msgstr "Angels"
 msgid "shifts.filter.own"
 msgstr "Always show own shifts"
 
+msgid "shifts.filter.day_back"
+msgstr "-1 day"
+
+msgid "shifts.filter.day_forward"
+msgstr "+1 day"
+
 msgid "night_shift.goodie_score.hint"
 msgstr "Time worked between %d and %d am is multiplied by %d for the goodie score."
 
