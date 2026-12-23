@@ -281,6 +281,16 @@ function shift_delete_controller(): void
     /** @var Shift $shift */
     $shift = Shift::findOrFail($shift_id);
 
+    /** @var Redirector $redirect */
+    $redirect = app('redirect');
+    $old = $redirect->back()->getHeaderLine('location');
+
+    // Prevents deleting the shift when trying to sign off from it
+    if ($shift->shiftEntries()->where('user_id', auth()->user()->id)->exists()) {
+        error(__('shift.delete.signed_up'));
+        throw_redirect($old);
+    }
+
     $shift->delete();
 
     engelsystem_log(
@@ -293,9 +303,6 @@ function shift_delete_controller(): void
     );
     success(__('Shift deleted.'));
 
-    /** @var Redirector $redirect */
-    $redirect = app('redirect');
-    $old = $redirect->back()->getHeaderLine('location');
     if (Str::contains($old, '/shifts') && Str::contains($old, 'action=view')) {
         throw_redirect(url('/user-shifts'));
     }

@@ -901,6 +901,9 @@ msgstr "-1 Tag"
 msgid "shifts.filter.day_forward"
 msgstr "+1 Tag"
 
+msgid "shift.delete.signed_up"
+msgstr "Du bist selbst für diese Schicht eingetragen. Trage dich erst aus, wenn du sie löschen möchtest."
+
 msgid "oauth2.scope.openid"
 msgstr "Deine Benutzer-ID und wann du dich angemeldet hast"
 

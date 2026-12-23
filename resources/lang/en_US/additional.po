@@ -1019,6 +1019,9 @@ msgstr "-1 day"
 msgid "shifts.filter.day_forward"
 msgstr "+1 day"
 
+msgid "shift.delete.signed_up"
+msgstr "You are signed up for this shift yourself. Sign off first if you want to delete it."
+
 msgid "night_shift.goodie_score.hint"
 msgstr "Time worked between %d and %d am is multiplied by %d for the goodie score."
 
