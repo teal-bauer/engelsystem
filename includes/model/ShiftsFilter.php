@@ -41,6 +41,11 @@ class ShiftsFilter
     private $endTime = null;
 
     /**
+     * Show shifts of the current user independent of their occupancy
+     */
+    private bool $ownShifts = true;
+
+    /**
      * ShiftsFilter constructor.
      *
      * @param bool  $showFilledShifts
@@ -79,6 +84,7 @@ class ShiftsFilter
             'types'           => $this->types,
             'startTime'       => $this->startTime,
             'endTime'         => $this->endTime,
+            'ownShifts'       => $this->ownShifts,
             'includedTags'    => $this->includedTags,
             'excludedTags'    => $this->excludedTags,
         ];
@@ -95,8 +101,19 @@ class ShiftsFilter
         $this->types = $data['types'] ?? [];
         $this->startTime = $data['startTime'] ?? null;
         $this->endTime = $data['endTime'] ?? null;
+        $this->ownShifts = $data['ownShifts'] ?? true;
         $this->includedTags = $data['includedTags'] ?? [];
         $this->excludedTags = $data['excludedTags'] ?? [];
+    }
+
+    public function showOwnShifts(): bool
+    {
+        return $this->ownShifts;
+    }
+
+    public function setOwnShifts(bool $ownShifts): void
+    {
+        $this->ownShifts = $ownShifts;
     }
 
     /**

@@ -991,3 +991,6 @@ msgstr "State"
 
 msgid "shifts.table.angels"
 msgstr "Angels"
+
+msgid "shifts.filter.own"
+msgstr "Always show own shifts"

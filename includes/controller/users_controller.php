@@ -399,6 +399,15 @@ function shiftCalendarRendererByShiftFilter(
 
     $filtered_shifts = [];
     foreach ($shifts as $shift) {
+        if (
+            $shiftsFilter->showOwnShifts()
+            && auth()->user()
+            && collect($shift_entries[$shift->id])->contains('user_id', auth()->user()->id)
+        ) {
+            $filtered_shifts[] = $shift;
+            continue;
+        }
+
         $needed_angels_count = 0;
         foreach ($needed_angeltypes[$shift->id] as $needed_angeltype) {
             $taken = 0;

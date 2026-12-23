@@ -121,6 +121,10 @@ function update_ShiftsFilter(ShiftsFilter $shiftsFilter, $user_shifts_admin, $da
     $shiftsFilter->setFilled(check_request_int_array('filled', $shiftsFilter->getFilled()));
     $shiftsFilter->setLocations(check_request_int_array('locations', $shiftsFilter->getLocations()));
     $shiftsFilter->setTypes(check_request_int_array('types', $shiftsFilter->getTypes()));
+    if (request()->has('filter_form')) {
+        // Unchecked checkboxes are not submitted
+        $shiftsFilter->setOwnShifts(request()->has('own_shifts'));
+    }
     if (request()->has('tags') || request()->has('excluded_tags')) {
         // Limit the number of tags to filter by to stop possible performance impact down the line
         $tags = array_slice(check_request_int_array('tags'), 0, 10);
@@ -432,6 +436,8 @@ function view_user_shifts()
                     [],
                     'limit-height',
                 ),
+                'own_shifts' => form_hidden('filter_form', 1)
+                    . form_checkbox('own_shifts', __('shifts.filter.own'), $shiftsFilter->showOwnShifts()),
                 'tags'  => $tags,
                 'msg'  => msg(),
                 'view_tabs'     => shifts_view_tabs($isTableView),
