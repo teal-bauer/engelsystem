@@ -35,6 +35,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 #[CoversMethod(SettingsController::class, 'saveProfile')]
 #[CoversMethod(SettingsController::class, 'getSaveProfileRules')]
 #[CoversMethod(SettingsController::class, 'isRequired')]
+#[CoversMethod(SettingsController::class, 'getSyncedFields')]
 #[CoversMethod(SettingsController::class, 'password')]
 #[CoversMethod(SettingsController::class, 'savePassword')]
 #[CoversMethod(SettingsController::class, 'theme')]
@@ -159,6 +160,21 @@ class SettingsControllerTest extends ControllerTestCase
         $this->assertEquals($body['email_messages'], $this->user->settings->email_messages);
         $this->assertEquals($body['email_goodie'], $this->user->settings->email_goodie);
         $this->assertEquals($body['shirt_size'], $this->user->personalData->shirt_size);
+    }
+
+    public function testSaveProfileIgnoresSyncedFields(): void
+    {
+        $body = $this->setUpProfileTest();
+        $this->config->set('oauth', ['sso' => ['sso_fields_to_sync' => ['email', 'first_name']], 'other' => []]);
+        OAuth::factory()->create(['user_id' => $this->user->id, 'provider' => 'sso']);
+        $email = $this->user->email;
+        $firstName = $this->user->personalData->first_name;
+
+        $this->controller->saveProfile($this->request);
+
+        $this->assertEquals($email, $this->user->email);
+        $this->assertEquals($firstName, $this->user->personalData->first_name);
+        $this->assertEquals($body['last_name'], $this->user->personalData->last_name);
     }
 
     public function testSaveProfileThrowsErrorOnInvalidArrival(): void

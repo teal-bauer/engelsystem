@@ -15,6 +15,7 @@ use Engelsystem\Http\Request;
 use Engelsystem\Http\Response;
 use Engelsystem\Models\AngelType;
 use Engelsystem\Models\User\User;
+use Illuminate\Support\Arr;
 use Psr\Log\LoggerInterface;
 
 class SettingsController extends BaseController
@@ -59,6 +60,7 @@ class SettingsController extends BaseController
                 'isTShirtSizeRequired' => in_array('tshirt_size', $requiredFields),
                 'isMobileRequired' => in_array('mobile', $requiredFields),
                 'isDectRequired' => in_array('dect', $requiredFields),
+                'syncedFields' => $this->getSyncedFields($user),
                 'isEmailConfirmationAvailable' => $this->confirmation->confirmationAvailable(),
             ]
         );
@@ -68,6 +70,13 @@ class SettingsController extends BaseController
     {
         $user = $this->auth->user();
         $data = $this->validate($request, $this->getSaveProfileRules($user));
+        // Synced fields are managed by the SSO provider
+        $currentData = [
+            'email'      => $user->email,
+            'first_name' => $user->personalData->first_name,
+            'last_name'  => $user->personalData->last_name,
+        ];
+        $data = array_merge($data, Arr::only($currentData, $this->getSyncedFields($user)));
         $goodie_tshirt = Goodie::type() === GoodieType::Tshirt;
 
         if (config('enable_pronoun')) {
@@ -476,6 +485,18 @@ class SettingsController extends BaseController
         })->isNotEmpty();
     }
 
+    /**
+     * Get the fields that are kept in sync by the connected SSO providers
+     *
+     * @return string[]
+     */
+    private function getSyncedFields(User $user): array
+    {
+        $providers = Arr::only($this->config->get('oauth') ?? [], $user->oauth->pluck('provider')->toArray());
+
+        return collect($providers)->pluck('sso_fields_to_sync')->flatten()->filter()->unique()->values()->toArray();
+    }
+
     private function isRequired(string $key): string
     {
         $requiredFields = $this->config->get('required_user_fields');
@@ -504,6 +525,9 @@ class SettingsController extends BaseController
         if (config('enable_planned_arrival')) {
             $rules['planned_arrival_date'] = 'required|date:Y-m-d';
             $rules['planned_departure_date'] = 'optional|date:Y-m-d';
+        }
+        foreach ($this->getSyncedFields($user) as $field) {
+            unset($rules[$field]);
         }
         if (Goodie::type() === GoodieType::Tshirt && !$user->state->got_goodie) {
             $rules['shirt_size'] = $this->isRequired('tshirt_size') . '|shirt_size';

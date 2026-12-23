@@ -41,7 +41,9 @@
                     'max_length': 24,
                     'required': true,
                     'required_icon': true,
-                    'value': f.formData('username', ''),
+                    'disabled': syncedData.username is defined,
+                    'info': syncedData.username is defined ? __('registration.fromsso') : null,
+                    'value': syncedData.username ?? f.formData('username', ''),
                 }
             ) }}
 
@@ -79,7 +81,9 @@
                     'max_length': 254,
                     'required': true,
                     'required_icon': true,
-                    'value': f.formData('email', ''),
+                    'disabled': syncedData.email is defined,
+                    'info': syncedData.email is defined ? __('registration.fromsso') : null,
+                    'value': syncedData.email ?? f.formData('email', ''),
                 }
             ) }}
             <label class="form-label">{{ __('settings.profile.email-preferences') }}</label>
@@ -148,7 +152,9 @@
                         'max_length': 64,
                         'required': isFirstnameRequired,
                         'required_icon': isFirstnameRequired,
-                        'value': f.formData('firstname', ''),
+                        'disabled': syncedData.firstname is defined,
+                        'info': syncedData.firstname is defined ? __('registration.fromsso') : null,
+                        'value': syncedData.firstname ?? f.formData('firstname', ''),
                     }
                 ) }}
                 {{ f.input(
@@ -159,7 +165,9 @@
                         'max_length': 64,
                         'required': isLastnameRequired,
                         'required_icon': isLastnameRequired,
-                        'value': f.formData('lastname', ''),
+                        'disabled': syncedData.lastname is defined,
+                        'info': syncedData.lastname is defined ? __('registration.fromsso') : null,
+                        'value': syncedData.lastname ?? f.formData('lastname', ''),
                     }
                 ) }}
             </div>

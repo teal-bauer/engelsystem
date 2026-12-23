@@ -21,6 +21,7 @@
                 {{ f.input('nick', __('general.nick'), {
                     'value': userdata.name,
                     'disabled': true,
+                    'info': 'username' in syncedFields ? __('registration.fromsso') : null,
                 }) }}
             </div>
             {% if config('enable_pronoun') %}
@@ -44,6 +45,8 @@
                         'max_length': 64,
                         'required': isFirstnameRequired,
                         'required_icon': isFirstnameRequired,
+                        'disabled': 'first_name' in syncedFields,
+                        'info': 'first_name' in syncedFields ? __('registration.fromsso') : null,
                     }) }}
                 </div>
                 <div class="col-sm-6">
@@ -52,6 +55,8 @@
                         'max_length': 64,
                         'required': isLastnameRequired,
                         'required_icon': isLastnameRequired,
+                        'disabled': 'last_name' in syncedFields,
+                        'info': 'last_name' in syncedFields ? __('registration.fromsso') : null,
                     }) }}
                 </div>
             </div>
@@ -116,6 +121,8 @@
                     'max_length': 254,
                     'required': true,
                     'required_icon': true,
+                    'disabled': 'email' in syncedFields,
+                    'info': 'email' in syncedFields ? __('registration.fromsso') : null,
                 }) }}
                 {% if isEmailConfirmationAvailable and not userdata.state.email_confirmed %}
                     {{ f.submit(

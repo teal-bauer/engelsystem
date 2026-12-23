@@ -164,6 +164,22 @@ final class RegistrationControllerTest extends ControllerTestCase
         $this->subject->save($request);
     }
 
+    public function testSaveUsesSyncedOAuthData(): void
+    {
+        $this->setPasswordRegistrationEnabledConfig();
+        $this->session->set('oauth2_synced_data', ['username' => 'sso', 'first_name' => 'Foo']);
+
+        $this->userFactory
+            ->expects(self::once())
+            ->method('createFromData')
+            ->with(['username' => 'sso', 'email' => 'a@localhost', 'firstname' => 'Foo'])
+            ->willReturn(new EngelsystemUser());
+
+        $this->subject->save($this->request->withParsedBody(['username' => 'changed', 'email' => 'a@localhost']));
+
+        $this->assertFalse($this->session->has('oauth2_synced_data'));
+    }
+
     public function testSaveWithWelcomeMesssage(): void
     {
         $this->setPasswordRegistrationEnabledConfig();

@@ -48,7 +48,12 @@ class RegistrationController extends BaseController
         }
 
         $rawData = $request->getParsedBody();
+        if (!$this->auth->user()) {
+            $rawData = array_merge($rawData, $this->getSyncedFormData());
+        }
+
         $user = $this->userFactory->createFromData($rawData);
+        $this->session->remove('oauth2_synced_data');
 
         if (!$this->auth->user()) {
             if (app(Confirmation::class)->confirmationAvailable()) {
@@ -85,8 +90,32 @@ class RegistrationController extends BaseController
         return $this->redirect->to('/');
     }
 
+    /**
+     * @return Array<string, string> Form field name → value from the OAuth provider
+     */
+    private function getSyncedFormData(): array
+    {
+        $data = $this->session->get('oauth2_synced_data', []);
+        $formData = [];
+        foreach (
+            [
+                'username'   => 'username',
+                'email'      => 'email',
+                'first_name' => 'firstname',
+                'last_name'  => 'lastname',
+            ] as $field => $formField
+        ) {
+            if (isset($data[$field])) {
+                $formData[$formField] = $data[$field];
+            }
+        }
+
+        return $formData;
+    }
+
     private function renderSignUpPage(): Response
     {
+        $syncedData = $this->auth->user() ? [] : $this->getSyncedFormData();
         $preselectedAngelTypes = $this->determinePreselectedAngelTypes();
         $requiredFields = $this->config->get('required_user_fields');
 
@@ -119,6 +148,7 @@ class RegistrationController extends BaseController
                 'isTShirtSizeRequired' => in_array('tshirt_size', $requiredFields),
                 'isMobileRequired' => in_array('mobile', $requiredFields),
                 'isDectRequired' => in_array('dect', $requiredFields),
+                'syncedData' => $syncedData,
             ],
         );
     }

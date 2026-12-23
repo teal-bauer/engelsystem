@@ -15,6 +15,7 @@ use Engelsystem\Http\Request;
 use Engelsystem\Http\Response;
 use Engelsystem\Http\UrlGenerator;
 use Engelsystem\Models\OAuth;
+use Engelsystem\Models\User\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -188,6 +189,8 @@ class OAuthController extends BaseController
             $this->handleArrive($providerName, $oauth, $resourceOwner);
         }
 
+        $this->syncUserData($oauth->user, $config, $userdata);
+
         $response = $this->authController->loginUser($oauth->user);
         $this->events->dispatch(new OAuth2Event(OAuth2Event::$LOGIN, $providerName, $userdata));
 
@@ -315,6 +318,75 @@ class OAuthController extends BaseController
         throw new HttpNotFound('oauth.provider-error');
     }
 
+    /**
+     * Get the user data that should be kept in sync with the provider
+     *
+     * Missing values and usernames or emails of other users are ignored
+     *
+     * @return array<string, string>
+     */
+    protected function getSyncedData(array $config, Collection $userdata, ?User $user = null): array
+    {
+        $uniqueAttributes = ['username' => 'name', 'email' => 'email'];
+        $maxLength = ['username' => 24, 'email' => 254, 'first_name' => 64, 'last_name' => 64];
+        $data = [];
+        foreach (array_intersect($config['sso_fields_to_sync'] ?? [], array_keys($maxLength)) as $field) {
+            $value = (string) $userdata->get($config[$field] ?? '');
+            if ($field === 'username') {
+                $value = preg_replace(
+                    $this->config->get('username_sync_pattern'),
+                    $this->config->get('username_sync_replace'),
+                    $value
+                );
+            }
+
+            $value = mb_substr(trim($value), 0, $maxLength[$field]);
+            if ($value === '') {
+                $this->log->error('Can not sync {field} via SSO: Value is missing', ['field' => $field]);
+                continue;
+            }
+
+            if (
+                isset($uniqueAttributes[$field])
+                && User::where($uniqueAttributes[$field], $value)->where('id', '!=', $user?->id ?? 0)->exists()
+            ) {
+                $this->log->error(
+                    'Can not sync {field} via SSO: "{value}" is already used by another user',
+                    ['field' => $field, 'value' => $value]
+                );
+                continue;
+            }
+
+            $data[$field] = $value;
+        }
+
+        return $data;
+    }
+
+    protected function syncUserData(User $user, array $config, Collection $userdata): void
+    {
+        $data = $this->getSyncedData($config, $userdata, $user);
+
+        $user->name = $data['username'] ?? $user->name;
+        $user->email = $data['email'] ?? $user->email;
+        $user->personalData->fill(Arr::only($data, ['first_name', 'last_name']));
+
+        $changed = array_keys($user->getDirty() + Arr::only(
+            $user->personalData->getDirty(),
+            ['first_name', 'last_name']
+        ));
+        if (!$changed) {
+            return;
+        }
+
+        $user->save();
+        $user->personalData->save();
+        $this->log->info(
+            'Updated {fields} of user {id} via SSO',
+            ['fields' => implode(', ', $changed), 'id' => $user->id]
+        );
+    }
+
     protected function redirectRegister(
         string $providerName,
         string $providerUserIdentifier,
@@ -339,8 +411,14 @@ class OAuthController extends BaseController
             throw new HttpNotFound('oauth.not-found');
         }
 
+        // Keep synced fields in the session, the user must not change them during the registration
+        $this->session->set('oauth2_synced_data', $this->getSyncedData($config, $userdata));
+
         // Set registration form field data
-        $this->session->set('form-data-username', $userdata->get($config['username']));
+        $this->session->set(
+            'form-data-username',
+            $this->session->get('oauth2_synced_data')['username'] ?? $userdata->get($config['username'])
+        );
         $this->session->set('form-data-email', $userdata->get($config['email']));
         $this->session->set('form-data-firstname', $userdata->get($config['first_name']));
         $this->session->set('form-data-lastname', $userdata->get($config['last_name']));

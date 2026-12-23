@@ -29,6 +29,7 @@ use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\Test\TestLogger;
+use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Session\Session as Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
@@ -43,6 +44,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[CoversMethod(OAuthController::class, 'requireProvider')]
 #[CoversMethod(OAuthController::class, 'isValidProvider')]
 #[CoversMethod(OAuthController::class, 'disconnect')]
+#[CoversMethod(OAuthController::class, 'getSyncedData')]
+#[CoversMethod(OAuthController::class, 'syncUserData')]
 #[AllowMockObjectsWithoutExpectations]
 class OAuthControllerTest extends TestCase
 {
@@ -616,6 +619,58 @@ class OAuthControllerTest extends TestCase
 
         $this->assertCount(1, OAuth::all());
         $this->assertTrue($this->log->hasInfoThatContains('Disconnected'));
+    }
+
+    /**
+     * @param string[] $fields
+     */
+    private function runSync(array $userdata, array $fields = ['username', 'email', 'first_name', 'last_name']): void
+    {
+        $this->config->set('username_sync_pattern', '/[^\p{L}\p{N}_.-]/ui');
+        $this->config->set('username_sync_replace', '-');
+        $config = array_merge($this->oauthConfig['testprovider'], ['sso_fields_to_sync' => $fields]);
+
+        (new ReflectionMethod(OAuthController::class, 'syncUserData'))
+            ->invoke($this->getMock(), $this->authenticatedUser, $config, new Collection($userdata));
+        $this->authenticatedUser = User::find($this->authenticatedUser->id);
+    }
+
+    public function testSyncUserData(): void
+    {
+        $this->runSync([
+            'user'       => 'Jörg Möller mit sehr langem Namen',
+            'email'      => 'new@localhost',
+            'given-name' => 'Jörg',
+            'last-name'  => 'Möller',
+        ]);
+
+        $this->assertEquals('Jörg-Möller-mit-sehr-lan', $this->authenticatedUser->name);
+        $this->assertEquals('new@localhost', $this->authenticatedUser->email);
+        $this->assertEquals('Jörg', $this->authenticatedUser->personalData->first_name);
+        $this->assertEquals('Möller', $this->authenticatedUser->personalData->last_name);
+        $this->assertTrue($this->log->hasInfoThatContains('via SSO'));
+    }
+
+    public function testSyncUserDataOnlyConfiguredFields(): void
+    {
+        $email = $this->authenticatedUser->email;
+        $this->runSync(['user' => 'new-name', 'email' => 'new@localhost'], ['username']);
+
+        $this->assertEquals('new-name', $this->authenticatedUser->name);
+        $this->assertEquals($email, $this->authenticatedUser->email);
+    }
+
+    public function testSyncUserDataKeepsValuesIfMissingOrTaken(): void
+    {
+        $name = $this->authenticatedUser->name;
+        $email = $this->authenticatedUser->email;
+        $this->runSync(['user' => $this->otherUser->name], ['username', 'email']);
+
+        $this->assertEquals($name, $this->authenticatedUser->name);
+        $this->assertEquals($email, $this->authenticatedUser->email);
+        $this->assertTrue($this->log->hasErrorThatContains('already used'));
+        $this->assertTrue($this->log->hasErrorThatContains('missing'));
+        $this->assertFalse($this->log->hasInfoRecords());
     }
 
     protected function getMock(array $mockMethods = []): OAuthController&MockObject
