@@ -69,6 +69,22 @@ class OAuth2Test extends TestCase
         $this->assertEquals($user->id, $lorem->pivot->confirm_user_id);
     }
 
+    public function testLoginMultipleTeams(): void
+    {
+        $this->setExpects($this->auth, 'user', null, $this->user);
+
+        $instance = new OAuth2($this->config, $this->log, $this->auth);
+        $instance->login(new OAuth2Event(
+            'oauth2.login',
+            'test-provider',
+            collect(['groups_key' => ['/test', '/multiple']])
+        ));
+
+        $userAngelTypes = $this->user->userAngelTypes()->get();
+        $this->assertEqualsCanonicalizing([21, 42], $userAngelTypes->pluck('id')->all());
+        $this->assertTrue($userAngelTypes->find(42)->pivot->supporter);
+    }
+
     public function testLoginNoProvider(): void
     {
         $this->setExpects($this->auth, 'user', null, $this->user);
@@ -158,8 +174,9 @@ class OAuth2Test extends TestCase
 
         $teams = $instance->getSsoTeams('test-provider');
         $this->assertEquals([
-            '/test' => ['id' => 21, 'supporter' => false],
-            '/lorem' => ['id' => 42, 'supporter' => true],
+            '/test' => [['id' => 21, 'supporter' => false]],
+            '/lorem' => [['id' => 42, 'supporter' => true]],
+            '/multiple' => [['id' => 21, 'supporter' => false], ['id' => 42, 'supporter' => true]],
         ], $teams);
     }
 
@@ -174,6 +191,7 @@ class OAuth2Test extends TestCase
                 'teams' => [
                     '/test' => 21,
                     '/lorem' => ['id' => 42, 'supporter' => true],
+                    '/multiple' => [21, ['id' => 42, 'supporter' => true]],
                 ],
             ],
         ]]);

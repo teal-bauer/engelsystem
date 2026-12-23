@@ -861,6 +861,7 @@ return [
                             'teams' => [
                                 '/Lorem' => 4, // 4 being the ID of the team (angel type)
                                 '/Foo Mod' => ['id' => 5, 'supporter' => true], // 5 = ID of the team (angel type)
+                                '/Bar' => [6, ['id' => 7, 'supporter' => true]], // Multiple teams for one group
                             ],
                         ],
                         */

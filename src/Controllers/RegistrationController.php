@@ -187,8 +187,12 @@ class RegistrationController extends BaseController
         $ssoTeams = $this->oAuth->getSsoTeams($this->session->get('oauth2_connect_provider'));
         $oAuth2Groups = $this->session->get('oauth2_groups');
 
-        foreach ($ssoTeams as $name => $team) {
-            if (in_array($name, $oAuth2Groups)) {
+        foreach ($ssoTeams as $name => $teams) {
+            if (!in_array($name, $oAuth2Groups)) {
+                continue;
+            }
+
+            foreach ($teams as $team) {
                 // preselect angel type from oauth
                 $oAuthAngelTypes['angel_types_' . $team['id']] = 1;
             }

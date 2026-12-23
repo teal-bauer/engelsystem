@@ -34,21 +34,30 @@ class OAuth2
                 continue;
             }
 
-            $this->syncTeams($provider, $user, $ssoTeams[$groupName]);
+            foreach ($ssoTeams[$groupName] as $ssoTeam) {
+                $this->syncTeams($provider, $user, $ssoTeam);
+            }
         }
     }
 
+    /**
+     * @return array<string, array<array{id: int, supporter: bool}>> Teams by SSO group name
+     */
     public function getSsoTeams(string $provider): array
     {
         $config = $this->config[$provider] ?? [];
 
         $teams = [];
         foreach ($config['teams'] ?? [] as $ssoName => $conf) {
-            $conf = Arr::wrap($conf);
-            $teamId = $conf['id'] ?? $conf[0];
-            $isSupporter = $conf['supporter'] ?? false;
+            $ssoTeams = is_array($conf) && array_is_list($conf) ? $conf : [$conf];
 
-            $teams[$ssoName] = ['id' => $teamId, 'supporter' => $isSupporter];
+            foreach ($ssoTeams as $ssoTeam) {
+                $ssoTeam = Arr::wrap($ssoTeam);
+                $teams[$ssoName][] = [
+                    'id' => $ssoTeam['id'] ?? $ssoTeam[0],
+                    'supporter' => $ssoTeam['supporter'] ?? false,
+                ];
+            }
         }
 
         return $teams;
@@ -56,10 +65,10 @@ class OAuth2
 
     protected function syncTeams(string $providerName, User $user, array $ssoTeam): void
     {
-        $currentUserAngeltypes = $user->userAngelTypes;
         $angelType = AngelType::find($ssoTeam['id']);
-        /** @var AngelType $userAngeltype */
-        $userAngeltype = $currentUserAngeltypes->where('pivot.angel_type_id', $ssoTeam['id'])->first();
+        // Not using the loaded relation as multiple groups can map to the same team
+        /** @var AngelType|null $userAngeltype */
+        $userAngeltype = $user->userAngelTypes()->find($ssoTeam['id']);
         $supporter = $ssoTeam['supporter'];
         $confirmed = $supporter ? $user->id : null;
 

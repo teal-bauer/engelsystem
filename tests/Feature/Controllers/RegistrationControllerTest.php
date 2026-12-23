@@ -118,8 +118,8 @@ final class RegistrationControllerTest extends ApplicationFeatureTestCase
             ->method('getSsoTeams')
             ->willReturnMap([
                 ['test_oauth_provider', [
-                    $angelTypes[1]->name => ['id' => $angelTypes[1]->id],
-                    $angelTypes[2]->name => ['id' => $angelTypes[2]->id],
+                    $angelTypes[1]->name => [['id' => $angelTypes[1]->id]],
+                    $angelTypes[2]->name => [['id' => $angelTypes[2]->id]],
                 ]],
             ]);
 
