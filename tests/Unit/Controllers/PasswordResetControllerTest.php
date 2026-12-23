@@ -78,6 +78,22 @@ class PasswordResetControllerTest extends ControllerTestCase
         $this->assertHasNoNotifications();
     }
 
+    public function testPostResetPasswordDisabled(): void
+    {
+        $this->initDatabase();
+        $this->app->instance('config', new Config(['enable_password' => false]));
+        $user = $this->createUser();
+        $user->password = '';
+        $user->save();
+
+        $controller = $this->getController('pages/password/reset-success', ['type' => 'email']);
+        $this->setExpects($this->args['mailer'], 'sendViewTranslated', null, null, $this->never());
+
+        $controller->postReset(new Request([], ['email' => 'foo@bar.batz']));
+
+        $this->assertNull(PasswordReset::find($user->id));
+    }
+
     public function testPostResetInvalidRequest(): void
     {
         $request = new Request();

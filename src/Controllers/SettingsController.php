@@ -161,6 +161,8 @@ class SettingsController extends BaseController
 
     public function password(): Response
     {
+        $this->requirePasswordEnabled();
+
         return $this->response->withView(
             'pages/settings/password',
             [
@@ -172,6 +174,7 @@ class SettingsController extends BaseController
 
     public function savePassword(Request $request): Response
     {
+        $this->requirePasswordEnabled();
         $user = $this->auth->user();
 
         $minLength = config('password_min_length');
@@ -570,8 +573,11 @@ class SettingsController extends BaseController
         $menu = [
             url('/users', ['action' => 'view']) => ['title' => 'profile.my_shifts', 'icon' => 'chevron-left'],
             url('/settings/profile')  => 'settings.profile',
-            url('/settings/password') => ['title' => 'settings.password', 'icon' => 'key-fill'],
         ];
+
+        if ($this->isPasswordEnabled()) {
+            $menu[url('/settings/password')] = ['title' => 'settings.password', 'icon' => 'key-fill'];
+        }
 
         if (count(config('locales')) > 1) {
             $menu[url('/settings/language')] = ['title' => 'settings.language', 'icon' => 'translate'];
@@ -610,6 +616,21 @@ class SettingsController extends BaseController
         }
 
         return $menu;
+    }
+
+    /**
+     * Users that already have a password can still change it when passwords are disabled
+     */
+    protected function isPasswordEnabled(): bool
+    {
+        return config('enable_password') || !empty($this->auth->user()->password);
+    }
+
+    protected function requirePasswordEnabled(): void
+    {
+        if (!$this->isPasswordEnabled()) {
+            throw new HttpNotFound();
+        }
     }
 
     protected function checkOauthHidden(): bool

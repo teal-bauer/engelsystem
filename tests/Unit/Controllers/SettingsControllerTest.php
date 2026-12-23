@@ -354,6 +354,37 @@ class SettingsControllerTest extends ControllerTestCase
         $this->controller->savePassword($this->request);
     }
 
+    public function testPasswordDisabled(): void
+    {
+        $this->config->set('enable_password', false);
+        $this->user->password = '';
+        $this->setExpects($this->auth, 'user', null, $this->user, $this->atLeastOnce());
+
+        $this->assertArrayNotHasKey('http://localhost/settings/password', $this->controller->settingsMenu());
+
+        $this->expectException(HttpNotFound::class);
+        $this->controller->password();
+    }
+
+    public function testSavePasswordDisabled(): void
+    {
+        $this->config->set('enable_password', false);
+        $this->user->password = '';
+        $this->setExpects($this->auth, 'user', null, $this->user, $this->atLeastOnce());
+        $this->setExpects($this->auth, 'setPassword', null, null, $this->never());
+
+        $this->expectException(HttpNotFound::class);
+        $this->controller->savePassword($this->request);
+    }
+
+    public function testPasswordDisabledWithExistingPassword(): void
+    {
+        $this->config->set('enable_password', false);
+        $this->setExpects($this->auth, 'user', null, $this->user, $this->atLeastOnce());
+
+        $this->assertArrayHasKey('http://localhost/settings/password', $this->controller->settingsMenu());
+    }
+
     public function testSavePasswordWrongOldPassword(): void
     {
         $body = [
@@ -1141,6 +1172,7 @@ class SettingsControllerTest extends ControllerTestCase
         $tshirt_sizes = ['S' => 'Small'];
         $requiredFields = ['tshirt_size'];
         $this->config = new Config([
+            'enable_password' => true,
             'password_min_length' => 6,
             'themes' => $themes,
             'locales' => $languages,

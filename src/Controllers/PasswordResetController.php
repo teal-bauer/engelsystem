@@ -49,7 +49,7 @@ class PasswordResetController extends BaseController
 
         /** @var User $user */
         $user = User::whereEmail($data['email'])->first();
-        if ($user) {
+        if ($user && (config('enable_password') || !empty($user->password))) {
             $this->triggerPasswordReset($user);
         }
 
