@@ -346,11 +346,14 @@ table.table-sticky-header thead {
     .date-label {
       border-top: 2px solid $primary;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      overflow: hidden;
+      overflow: clip;
 
       span {
+        position: sticky;
+        top: calc(70px + $navbar-padding-y * 2);
+        padding: 5px 0;
         writing-mode: vertical-rl;
         transform: rotate(180deg);
         white-space: nowrap;

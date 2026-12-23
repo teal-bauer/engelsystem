@@ -37,7 +37,7 @@ class ShiftTableRenderer
             );
         }
 
-        return div('shift-table table-responsive', [
+        return div('shift-table', [
             table([
                 'state'    => __('shifts.table.state'),
                 'timeslot' => __('Time and location'),
