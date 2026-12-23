@@ -24,6 +24,10 @@ ready(() => {
 });
 
 function filterShifts(text) {
+  for (const row of document.querySelectorAll('.shift-table tbody tr')) {
+    row.classList.toggle('d-none', !row.textContent.toLowerCase().includes(text.toLowerCase()));
+  }
+
   const allLanes = document.querySelectorAll('.shift-calendar .lane:not(.time):not(.date)');
   for (const lane of allLanes) {
     let hasSearchedShift = false;

@@ -44,17 +44,6 @@ class ShiftCalendarShiftRenderer
         $blocks = ceil(($shift->end->timestamp - $shift->start->timestamp) / ShiftCalendarRenderer::secondsPerRow());
         $blocks = max(1, $blocks);
 
-        $tags = '';
-        if ($shift->tags->count()) {
-            $tags = '<div>';
-            foreach ($shift->tags as $tag) {
-                $tags .= ' <a href="' . url('/user-shifts', ['tags' => [$tag->id]]) . '">'
-                    . coloredBadge($tag->color, htmlspecialchars($tag->name))
-                    . '</a>';
-            }
-            $tags .= '</div>';
-        }
-
         return [
             $blocks,
             div(
@@ -68,7 +57,7 @@ class ShiftCalendarShiftRenderer
                         div('card-body ' . $this->classBg(), [
                             $info_text,
                             location_name_render($shift->location),
-                            $tags,
+                            $this->renderTags($shift),
                         ]),
                         $shifts_row,
                     ]
@@ -77,11 +66,27 @@ class ShiftCalendarShiftRenderer
         ];
     }
 
+    protected function renderTags(Shift $shift): string
+    {
+        if (!$shift->tags->count()) {
+            return '';
+        }
+
+        $tags = '<div>';
+        foreach ($shift->tags as $tag) {
+            $tags .= ' <a href="' . url('/user-shifts', ['tags' => [$tag->id]]) . '">'
+                . coloredBadge($tag->color, htmlspecialchars($tag->name))
+                . '</a>';
+        }
+
+        return $tags . '</div>';
+    }
+
     /**
      * @param ShiftSignupState $shiftSignupState
      * @return string
      */
-    private function classForSignupState(ShiftSignupState $shiftSignupState)
+    protected function classForSignupState(ShiftSignupState $shiftSignupState)
     {
         return match ($shiftSignupState->getState()) {
             ShiftSignupStatus::ADMIN, ShiftSignupStatus::OCCUPIED => 'success',
@@ -100,7 +105,7 @@ class ShiftCalendarShiftRenderer
      * @param User                    $user
      * @return array
      */
-    private function renderShiftNeededAngeltypes(Shift $shift, $needed_angeltypes, $shift_entries, $user)
+    protected function renderShiftNeededAngeltypes(Shift $shift, $needed_angeltypes, $shift_entries, $user)
     {
         $shift_entries_filtered = [];
         foreach ($needed_angeltypes as $needed_angeltype) {

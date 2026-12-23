@@ -11,6 +11,7 @@ use Engelsystem\Models\User\State;
 use Engelsystem\Models\User\User;
 use Engelsystem\ShiftCalendarRenderer;
 use Engelsystem\ShiftsFilter;
+use Engelsystem\ShiftTableRenderer;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -355,10 +356,13 @@ function load_user()
 
 /**
  * @param ShiftsFilter $shiftsFilter
- * @return ShiftCalendarRenderer
+ * @param class-string $renderer
+ * @return ShiftCalendarRenderer|ShiftTableRenderer
  */
-function shiftCalendarRendererByShiftFilter(ShiftsFilter $shiftsFilter)
-{
+function shiftCalendarRendererByShiftFilter(
+    ShiftsFilter $shiftsFilter,
+    string $renderer = ShiftCalendarRenderer::class
+) {
     $shifts = Shifts_by_ShiftsFilter($shiftsFilter);
     $needed_angeltypes_source = NeededAngeltypes_by_ShiftsFilter($shiftsFilter);
     $shift_entries_source = ShiftEntries_by_ShiftsFilter($shiftsFilter);
@@ -390,7 +394,7 @@ function shiftCalendarRendererByShiftFilter(ShiftsFilter $shiftsFilter)
         in_array(ShiftsFilter::FILLED_FREE, $shiftsFilter->getFilled())
         && in_array(ShiftsFilter::FILLED_FILLED, $shiftsFilter->getFilled())
     ) {
-        return new ShiftCalendarRenderer($shifts, $needed_angeltypes, $shift_entries, $shiftsFilter);
+        return new $renderer($shifts, $needed_angeltypes, $shift_entries, $shiftsFilter);
     }
 
     $filtered_shifts = [];
@@ -431,7 +435,7 @@ function shiftCalendarRendererByShiftFilter(ShiftsFilter $shiftsFilter)
         }
     }
 
-    return new ShiftCalendarRenderer($filtered_shifts, $needed_angeltypes, $shift_entries, $shiftsFilter);
+    return new $renderer($filtered_shifts, $needed_angeltypes, $shift_entries, $shiftsFilter);
 }
 
 /**

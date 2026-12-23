@@ -227,32 +227,7 @@ class ShiftCalendarRenderer
                 $rendered_until += self::secondsPerRow();
             }
 
-            $needed_angeltypes = collect($this->needed_angeltypes[$shift->id]);
-
-            // Add angel types from shift entries without reference from needed angel types
-            foreach (
-                $shift->shiftEntries
-                    ->whereNotIn('angel_type_id', $needed_angeltypes->pluck('id'))
-                    ->groupBy('angel_type_id') as $shiftEntriesOfAngelType
-            ) {
-                /** @var Collection|ShiftEntry[] $shiftEntriesOfAngelType */
-                /** @var AngelType $angeltype */
-                $angeltype = $shiftEntriesOfAngelType->first()->angelType;
-                $needed_angeltypes[] = [
-                    'id' => $angeltype->id,
-                    'location_id' => null,
-                    'shift_id' => $shift->id,
-                    'shift_type_id' => null,
-                    'angel_type_id' => $angeltype->id,
-                    'count' => $shift->shiftEntries
-                        ->where('angel_type_id', $angeltype->id)
-                        ->whereNull('freeloaded_by')
-                        ->count(),
-                    'name' => $angeltype->name,
-                    'restricted' => $angeltype->restricted,
-                    'shift_self_signup' => $angeltype->shift_self_signup,
-                ];
-            }
+            $needed_angeltypes = self::addAngelTypesFromEntries($shift, $this->needed_angeltypes[$shift->id]);
 
             list ($shift_height, $shift_html) = $shift_renderer->render(
                 $shift,
@@ -275,6 +250,42 @@ class ShiftCalendarRenderer
             div('header ' . $bg, $lane->getHeader()),
             $html,
         ]);
+    }
+
+    /**
+     * Adds angel types from shift entries that are not referenced by the needed angel types
+     *
+     * @param array[] $needed_angeltypes
+     */
+    public static function addAngelTypesFromEntries(Shift $shift, array $needed_angeltypes): Collection
+    {
+        $needed_angeltypes = collect($needed_angeltypes);
+
+        foreach (
+            $shift->shiftEntries
+                ->whereNotIn('angel_type_id', $needed_angeltypes->pluck('id'))
+                ->groupBy('angel_type_id') as $shiftEntriesOfAngelType
+        ) {
+            /** @var Collection|ShiftEntry[] $shiftEntriesOfAngelType */
+            /** @var AngelType $angeltype */
+            $angeltype = $shiftEntriesOfAngelType->first()->angelType;
+            $needed_angeltypes[] = [
+                'id' => $angeltype->id,
+                'location_id' => null,
+                'shift_id' => $shift->id,
+                'shift_type_id' => null,
+                'angel_type_id' => $angeltype->id,
+                'count' => $shift->shiftEntries
+                    ->where('angel_type_id', $angeltype->id)
+                    ->whereNull('freeloaded_by')
+                    ->count(),
+                'name' => $angeltype->name,
+                'restricted' => $angeltype->restricted,
+                'shift_self_signup' => $angeltype->shift_self_signup,
+            ];
+        }
+
+        return $needed_angeltypes;
     }
 
     /**

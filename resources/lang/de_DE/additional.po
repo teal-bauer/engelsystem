@@ -873,3 +873,21 @@ msgstr "Plugin erfolgreich aktiviert"
 
 msgid "plugin.disable.success"
 msgstr "Plugin erfolgreich deaktiviert"
+
+msgid "shifts.view.calendar"
+msgstr "Kalender"
+
+msgid "shifts.view.table"
+msgstr "Tabelle"
+
+msgid "shifts.state.not_possible"
+msgstr "Anderer Engeltyp / Überschneidung"
+
+msgid "shifts.state.blocked"
+msgstr "Anmeldung nicht möglich"
+
+msgid "shifts.table.state"
+msgstr "Status"
+
+msgid "shifts.table.angels"
+msgstr "Engel"

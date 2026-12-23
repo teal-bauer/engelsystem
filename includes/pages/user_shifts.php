@@ -8,7 +8,9 @@ use Engelsystem\Models\Shifts\NeededAngelType;
 use Engelsystem\Models\Shifts\Shift;
 use Engelsystem\Models\Tag;
 use Engelsystem\Models\UserAngelType;
+use Engelsystem\ShiftCalendarRenderer;
 use Engelsystem\ShiftsFilter;
+use Engelsystem\ShiftTableRenderer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -305,7 +307,14 @@ function view_user_shifts()
     update_ShiftsFilter($shiftsFilter, auth()->can('user_shifts_admin'), $days);
     $session->set('shifts-filter', $shiftsFilter->sessionExport());
 
-    $shiftCalendarRenderer = shiftCalendarRendererByShiftFilter($shiftsFilter);
+    if (in_array(request()->input('view'), ['calendar', 'table'])) {
+        $session->set('shifts-view', request()->input('view'));
+    }
+    $isTableView = $session->get('shifts-view') === 'table';
+    $shiftsRenderer = shiftCalendarRendererByShiftFilter(
+        $shiftsFilter,
+        $isTableView ? ShiftTableRenderer::class : ShiftCalendarRenderer::class
+    );
 
     if (empty($user->api_key)) {
         auth()->resetApiKey($user);
@@ -425,7 +434,8 @@ function view_user_shifts()
                 ),
                 'tags'  => $tags,
                 'msg'  => msg(),
-                'shifts_table'  => $shiftCalendarRenderer->render(),
+                'view_tabs'     => shifts_view_tabs($isTableView),
+                'shifts_table'  => $shiftsRenderer->render(),
                 'filter'        => __('Filter shifts'),
                 'filter_toggle' => __('shifts.filter.toggle'),
                 'expand_toggle_title' => __('shifts.toggle.title'),
@@ -449,6 +459,20 @@ function view_user_shifts()
             ]),
         ]),
     ]);
+}
+
+function shifts_view_tabs(bool $isTableView): string
+{
+    $tabs = '';
+    foreach (['calendar' => 'calendar3', 'table' => 'table'] as $view => $icon) {
+        $active = $isTableView === ($view === 'table') ? ' active" aria-current="page' : '';
+        $tabs .= '<li class="nav-item">'
+            . '<a class="nav-link' . $active . '" href="' . url('/user-shifts', ['view' => $view]) . '">'
+            . icon($icon) . __('shifts.view.' . $view)
+            . '</a></li>';
+    }
+
+    return '<ul class="nav nav-tabs mb-3 d-print-none">' . $tabs . '</ul>';
 }
 
 /**

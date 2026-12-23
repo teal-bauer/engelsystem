@@ -973,3 +973,21 @@ msgstr "Plugin enabled successfully"
 
 msgid "plugin.disable.success"
 msgstr "Plugin disabled successfully"
+
+msgid "shifts.view.calendar"
+msgstr "Calendar"
+
+msgid "shifts.view.table"
+msgstr "Table"
+
+msgid "shifts.state.not_possible"
+msgstr "Other angel type / collision"
+
+msgid "shifts.state.blocked"
+msgstr "Signup not possible"
+
+msgid "shifts.table.state"
+msgstr "State"
+
+msgid "shifts.table.angels"
+msgstr "Angels"
