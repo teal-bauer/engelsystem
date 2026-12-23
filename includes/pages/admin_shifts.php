@@ -530,7 +530,7 @@ function admin_shifts()
     }
     $angel_types = '';
     foreach ($types as $type) {
-        $angel_types .= '<div class="col-sm-6 col-md-8 col-lg-6 col-xl-4 col-xxl-3">'
+        $angel_types .= '<div>'
             . form_spinner(
                 'angeltype_count_' . $type->id,
                 htmlspecialchars($type->name),
@@ -683,7 +683,7 @@ function admin_shifts()
                             $angelmode == 'manually',
                             'manually'
                         ),
-                        div('row', [
+                        div('angel-type-columns', [
                             $angel_types,
                         ]),
                     ]),

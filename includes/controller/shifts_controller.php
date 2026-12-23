@@ -198,7 +198,7 @@ function shift_edit_controller()
     $angel_types_spinner = '';
     foreach ($angeltypes as $angeltype_id => $angeltype_name) {
         $angel_types_spinner .=
-            '<div class="col-sm-6 col-md-8 col-lg-6 col-xl-4 col-xxl-3">'
+            '<div>'
             . form_spinner(
                 'angeltype_count_' . $angeltype_id,
                 htmlspecialchars($angeltype_name),
@@ -252,7 +252,7 @@ function shift_edit_controller()
                     ]),
                     div('col-md-6 col-xl-7', [
                         '<h4>' . __('Needed angels') . '</h4>',
-                        div('row', [
+                        div('angel-type-columns', [
                             $angel_types_spinner,
                         ]),
                     ]),

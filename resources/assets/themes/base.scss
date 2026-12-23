@@ -657,3 +657,12 @@ tr:has(.admin-shifts-create:not(:checked)) {
     grid-column: 1;
   }
 }
+
+// Sorted downwards instead of row by row
+.angel-type-columns {
+  columns: 3 12rem;
+
+  > * {
+    break-inside: avoid;
+  }
+}
