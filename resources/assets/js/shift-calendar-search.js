@@ -24,7 +24,7 @@ ready(() => {
 });
 
 function filterShifts(text) {
-  const allLanes = document.querySelectorAll('.shift-calendar .lane:not(.time)');
+  const allLanes = document.querySelectorAll('.shift-calendar .lane:not(.time):not(.date)');
   for (const lane of allLanes) {
     let hasSearchedShift = false;
     const allShifts = lane.querySelectorAll('.shift-card > .card');

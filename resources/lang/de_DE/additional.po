@@ -538,6 +538,24 @@ msgstr "Beitreten QR Code"
 msgid "config.join_qr_code.info"
 msgstr "Erlaubt das Beitreten zu einem Engeltypen mit einem QR Code, benötigt app_key"
 
+msgid "config.shift_view_seconds_per_row"
+msgstr "Sekunden pro Zeile im Schichtkalender"
+
+msgid "config.shift_view_seconds_per_row.info"
+msgstr "Standard sind 900 Sekunden (15 Minuten)."
+
+msgid "config.shift_view.enable_compact_view"
+msgstr "Kompakter Schichtkalender"
+
+msgid "config.shift_view.enable_compact_view.info"
+msgstr "Versteckt Zeiten im Schichtkalender, zu denen es keine Schichten gibt."
+
+msgid "config.shift_view.enable_date_lane"
+msgstr "Dedizierte Datumsspalte im Schichtkalender"
+
+msgid "config.shift_view.enable_date_lane.info"
+msgstr "Zeigt Datum und Wochentag in einer zusätzlichen Spalte an."
+
 msgid "config.certificates"
 msgstr "Zertifikate"
 

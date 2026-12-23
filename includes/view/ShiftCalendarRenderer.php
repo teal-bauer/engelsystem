@@ -16,9 +16,6 @@ class ShiftCalendarRenderer
      */
     public const SECONDS_PER_ROW = 900;
 
-    /**
-     * @return int
-     */
     public static function secondsPerRow(): int
     {
         return (int) config('shift_view_seconds_per_row') ?: self::SECONDS_PER_ROW;
@@ -56,6 +53,13 @@ class ShiftCalendarRenderer
     private $blocksPerSlot = null;
 
     /**
+     * Start timestamps of the rows that are close to a shift, null if all rows should be shown
+     *
+     * @var array<int, true>|null
+     */
+    private ?array $rowsWithShifts = null;
+
+    /**
      * ShiftCalendarRenderer constructor.
      *
      * @param Shift[]                 $shifts
@@ -69,6 +73,9 @@ class ShiftCalendarRenderer
         $this->firstBlockStartTime = $this->calcFirstBlockStartTime($shifts);
         $this->lastBlockEndTime = $this->calcLastBlockEndTime($shifts);
         $this->lanes = $this->assignShiftsToLanes($shifts);
+        if (config('shift_view')['enable_compact_view'] ?? false) {
+            $this->rowsWithShifts = $this->calcRowsWithShifts($shifts);
+        }
     }
 
     /**
@@ -129,6 +136,34 @@ class ShiftCalendarRenderer
     }
 
     /**
+     * Collects all rows covered by at least one shift including the margin around it
+     *
+     * @param Shift[] $shifts
+     * @return array<int, true>
+     */
+    private function calcRowsWithShifts($shifts): array
+    {
+        $rows = [];
+        $secondsPerRow = self::secondsPerRow();
+        foreach ($shifts as $shift) {
+            $start = (int) floor(($shift->start->timestamp - self::TIME_MARGIN) / $secondsPerRow) * $secondsPerRow;
+            for ($time = $start; $time < $shift->end->timestamp + self::TIME_MARGIN; $time += $secondsPerRow) {
+                $rows[$time] = true;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param int $time unix timestamp of the row start
+     */
+    private function isRowVisible($time): bool
+    {
+        return is_null($this->rowsWithShifts) || isset($this->rowsWithShifts[(int) $time]);
+    }
+
+    /**
      * @return float
      */
     public function getBlocksPerSlot()
@@ -151,6 +186,7 @@ class ShiftCalendarRenderer
         }
 
         return div('shift-calendar table-responsive', [
+                (config('shift_view')['enable_date_lane'] ?? false) ? $this->renderDateLane() : '',
                 $this->renderTimeLane(),
                 $this->renderShiftLanes(),
             ]) . $this->renderLegend();
@@ -250,12 +286,21 @@ class ShiftCalendarRenderer
      */
     private function renderTick($time, $label = false)
     {
+        if (!$this->isRowVisible($time)) {
+            return '';
+        }
+
+        $isAfterGap = $time > $this->getFirstBlockStartTime() && !$this->isRowVisible($time - self::secondsPerRow());
         $time = Carbon::createFromTimestamp($time, Carbon::now()->timezone);
         $class = $label ? 'tick bg-' . theme_type() : 'tick ';
 
         $diffNow = $time->diffInMinutes() * 60;
         if ($diffNow >= 0 && $diffNow < self::secondsPerRow()) {
             $class .= ' now';
+        }
+
+        if ($isAfterGap) {
+            $class .= ' gap';
         }
 
         if ($time->isStartOfDay()) {
@@ -265,7 +310,7 @@ class ShiftCalendarRenderer
             return div($class . ' day', [
                 $time->format(__('m-d')) . '<br>' . $time->format(__('H:i')),
             ]);
-        } elseif ($time->isStartOfHour()) {
+        } elseif ($time->isStartOfHour() || $isAfterGap) {
             if (!$label) {
                 return div($class . ' hour');
             }
@@ -295,6 +340,37 @@ class ShiftCalendarRenderer
             $time_slot[] = $this->renderTick($thistime, true);
         }
         return div('lane time', $time_slot);
+    }
+
+    /**
+     * Renders the lane showing the date and weekday next to the times
+     */
+    private function renderDateLane(): string
+    {
+        $bg = 'bg-' . theme_type();
+        $rowsPerDay = [];
+        for ($block = 0; $block < $this->getBlocksPerSlot(); $block++) {
+            $time = $this->getFirstBlockStartTime() + ($block * self::secondsPerRow());
+            if ($this->isRowVisible($time)) {
+                $day = Carbon::createFromTimestamp($time, Carbon::now()->timezone)->format('Y-m-d');
+                $rowsPerDay[$day] = ($rowsPerDay[$day] ?? 0) + 1;
+            }
+        }
+
+        $days = [div('header ' . $bg)];
+        foreach ($rowsPerDay as $day => $rows) {
+            $date = Carbon::make($day);
+            $label = $date->format(__('m-d'));
+            if ($rows >= 6) {
+                $label = $date->locale(session()->get('locale'))->dayName . ', ' . $label;
+            }
+            $days[] = div(
+                'date-label ' . $bg . '" style="height: ' . ($rows * self::BLOCK_HEIGHT) . 'px;',
+                '<span>' . $label . '</span>'
+            );
+        }
+
+        return div('lane date', $days);
     }
 
     /**

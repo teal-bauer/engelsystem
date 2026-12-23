@@ -291,8 +291,8 @@ table.table-sticky-header thead {
   align-items: stretch;
   width: max-content;
 
-  // the first child is the time lane, all others are shifts
-  :nth-child(2).lane .shift-card {
+  // all lanes after the time lane are shifts
+  .lane.time + .lane .shift-card {
     margin-left: 5px;
   }
 
@@ -335,8 +335,41 @@ table.table-sticky-header thead {
       padding-right: 5px;
     }
 
+    .tick.gap {
+      border-top: 6px double $primary;
+    }
+
     .tick.now {
       border-top: 2px solid $info;
+    }
+
+    .date-label {
+      border-top: 2px solid $primary;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+
+      span {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        white-space: nowrap;
+      }
+    }
+  }
+
+  .lane.date {
+    position: sticky;
+    left: 0;
+    z-index: $zindex-sticky + 1;
+    border-right: 1px solid $table-border-color;
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 2.5rem;
+    min-width: 2.5rem;
+
+    + .lane.time {
+      left: 2.5rem;
     }
   }
 
