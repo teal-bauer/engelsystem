@@ -95,6 +95,7 @@ class AngelTypesController extends BaseController
                 'contact_email' => 'optional|length:0:255',
                 'restricted' => 'optional|checked',
                 'shift_signup_before_arrival' => 'optional|checked',
+                'self_signup_token' => 'optional|length:0:255',
                 'shift_self_signup' => 'optional|checked',
                 'show_on_dashboard' => 'optional|checked',
                 'hide_register' => 'optional|checked',
@@ -113,6 +114,8 @@ class AngelTypesController extends BaseController
             if (config('signup_requires_arrival')) {
                 $angelType->shift_signup_before_arrival = (bool) $data['shift_signup_before_arrival'];
             }
+            // Self-signup token for auto-confirming restricted angel type joins
+            $angelType->self_signup_token = $data['self_signup_token'] ? trim($data['self_signup_token']) : null;
             $angelType->shift_self_signup = (bool) $data['shift_self_signup'];
             $angelType->show_on_dashboard = (bool) $data['show_on_dashboard'];
             $angelType->hide_register = (bool) $data['hide_register'];

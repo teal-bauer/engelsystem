@@ -23,6 +23,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * @property string                            $contact_email
  * @property boolean                           $restricted # If users need an introduction
  * @property boolean                           $shift_signup_before_arrival # If users can sign up before arrival
+ * @property string|null                        $self_signup_token # Token for auto-confirming on restricted types
  * @property boolean                           $requires_driver_license # If users must have a driver license
  * @property boolean                           $requires_ifsg_certificate # If users must have a ifsg certificate
  * @property boolean                           $shift_self_signup # Users can sign up for shifts
@@ -83,6 +84,7 @@ class AngelType extends BaseModel
 
         'restricted',
         'shift_signup_before_arrival',
+        'self_signup_token',
         'requires_driver_license',
         'requires_ifsg_certificate',
         'shift_self_signup',
