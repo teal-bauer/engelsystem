@@ -52,44 +52,32 @@ class Goodie
             );
         }
 
-        /* @see \Engelsystem\Models\Shifts\Shift::isNightShift to keep them in sync */
-        $query =
+        /* @see \Engelsystem\Models\Shifts\Shift::getNightShiftMultiplier to keep them in sync */
+        $nightSecondsUntil = sprintf(
+            /** @lang MySQL */
+            '(DATEDIFF(%%1$s, \'2000-01-01\') * %2$d
+                + LEAST(GREATEST(TIME_TO_SEC(TIME(%%1$s)) - %1$d, 0), %2$d))',
+            $nightShifts['start'] * 3600,
+            ($nightShifts['end'] - $nightShifts['start']) * 3600
+        );
+        $nightSeconds = sprintf($nightSecondsUntil, 'shifts.end') . ' - ' . sprintf($nightSecondsUntil, 'shifts.start');
+        $query = sprintf(
             /** @lang MySQL */
             '
                 COALESCE(SUM(
-                    /* Shift length */
-                    TIMESTAMPDIFF(MINUTE, shifts.start, shifts.end) * 60
-                    /* Is night shift */
-                    * (
-                        CASE WHEN
-                            /* Starts during night */
-                            HOUR(shifts.start) >= %1$d AND HOUR(shifts.start) < %2$d
-                            /* Ends during night */
-                            OR (
-                                HOUR(shifts.end) > %1$d
-                                || HOUR(shifts.end) = %1$d AND MINUTE(shifts.end) > 0
-                            ) AND HOUR(shifts.end) <= %2$d
-                            /* Starts before and ends after night */
-                            OR HOUR(shifts.start) <= %1$d AND HOUR(shifts.end) >= %2$d
-                        /* Use multiplier */
-                        THEN
-                            /* Handle freeloading */
-                            CASE WHEN `shift_entries`.`freeloaded_by` IS NULL
-                            THEN %3$d
-                            ELSE -%3$d
-                            END
-                        ELSE
-                            /* Handle freeloading */
-                            CASE WHEN `shift_entries`.`freeloaded_by` IS NULL
-                            THEN 1
-                            ELSE -2
-                            END
-                        END
-                    )
+                    CASE WHEN `shift_entries`.`freeloaded_by` IS NULL
+                    THEN
+                        TIMESTAMPDIFF(MINUTE, shifts.start, shifts.end) * 60
+                        + (%1$s) * (%2$F - 1)
+                    ELSE
+                        TIMESTAMPDIFF(MINUTE, shifts.start, shifts.end) * 60 * -2
+                        - (%1$s) * (%2$F - 2)
+                    END
                 ), 0)
-            ';
-
-        $query = sprintf($query, $nightShifts['start'], $nightShifts['end'], $nightShifts['multiplier']);
+            ',
+            $nightSeconds,
+            $nightShifts['multiplier']
+        );
 
         return $connection->raw($query);
         // @codeCoverageIgnoreEnd

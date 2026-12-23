@@ -313,7 +313,25 @@ class ShiftTest extends ModelTestCase
         $this->assertEquals($isNightShift, $shift->isNightShift());
     }
 
-    public function testGetNightShiftMultiplier(): void
+    /**
+     * @return array{0: string, 1: string, 2: float}[]
+     */
+    public static function nightShiftMultiplierData(): array
+    {
+        // $start, $end, $multiplier
+        return [
+            'during the night'     => ['2042-01-01 02:00', '2042-01-01 04:00', 2],
+            'during the day'       => ['2042-01-01 10:00', '2042-01-01 12:00', 1],
+            'starts before'        => ['2042-01-01 01:00', '2042-01-01 03:00', 1.5],
+            'ends after'           => ['2042-01-01 07:00', '2042-01-01 11:00', 1.25],
+            'starts the day before' => ['2042-01-01 22:00', '2042-01-02 04:00', 4 / 3],
+            'multiple nights'      => ['2042-01-01 00:00', '2042-01-03 00:00', 1.25],
+            'without duration'     => ['2042-01-01 03:00', '2042-01-01 03:00', 1],
+        ];
+    }
+
+    #[DataProvider('nightShiftMultiplierData')]
+    public function testGetNightShiftMultiplier(string $start, string $end, float $multiplier): void
     {
         $config = new Config(['night_shifts' => [
             'enabled'    => true,
@@ -324,11 +342,11 @@ class ShiftTest extends ModelTestCase
         $this->app->instance('config', $config);
 
         $shift = new Shift([
-            'start' => new Carbon('2042-01-01 02:00'),
-            'end' => new Carbon('2042-01-01 04:00'),
+            'start' => new Carbon($start),
+            'end' => new Carbon($end),
         ]);
 
-        $this->assertEquals(2, $shift->getNightShiftMultiplier());
+        $this->assertEqualsWithDelta($multiplier, $shift->getNightShiftMultiplier(), 0.0001);
 
         $config->set('night_shifts', array_merge($config->get('night_shifts'), ['enabled' => false]));
         $this->assertEquals(1, $shift->getNightShiftMultiplier());

@@ -236,7 +236,6 @@ class Shift extends BaseModel
     {
         $config = config('night_shifts');
 
-        /** @see \Engelsystem\Helpers\Goodie::shiftScoreQuery to keep them in sync */
         return $config['enabled'] && (
                 // Starts during night
                 $this->start->hour >= $config['start'] && $this->start->hour < $config['end']
@@ -251,14 +250,28 @@ class Shift extends BaseModel
     }
 
     /**
-     * Calculate the shifts night multiplier
+     * Calculate the multiplier for the whole shift, only the time during the night is weighted
+     *
+     * @see \Engelsystem\Helpers\Goodie::shiftScoreQuery to keep them in sync
      */
     public function getNightShiftMultiplier(): float
     {
-        if (!$this->isNightShift()) {
+        $config = config('night_shifts');
+        $duration = $this->end->timestamp - $this->start->timestamp;
+        if (!$config['enabled'] || $duration <= 0) {
             return 1;
         }
 
-        return config('night_shifts')['multiplier'];
+        $nightStart = $config['start'] * 3600;
+        $nightLength = ($config['end'] - $config['start']) * 3600;
+        $nightSecondsUntil = function (Carbon $time) use ($nightStart, $nightLength): int {
+            $days = (int) round($this->start->copy()->startOfDay()->diffInDays($time->copy()->startOfDay()));
+            $timeOfDay = $time->hour * 3600 + $time->minute * 60 + $time->second;
+
+            return $days * $nightLength + min(max($timeOfDay - $nightStart, 0), $nightLength);
+        };
+        $nightSeconds = $nightSecondsUntil($this->end) - $nightSecondsUntil($this->start);
+
+        return 1 + ($config['multiplier'] - 1) * $nightSeconds / $duration;
     }
 }

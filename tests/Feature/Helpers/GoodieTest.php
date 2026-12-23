@@ -16,6 +16,7 @@ use Engelsystem\Models\User\User;
 use Engelsystem\Models\Worklog;
 use Engelsystem\Test\Feature\ApplicationFeatureTestCase;
 use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversMethod(Goodie::class, 'userScore')]
 #[CoversMethod(Goodie::class, 'shiftScoreQuery')]
@@ -25,7 +26,23 @@ class GoodieTest extends ApplicationFeatureTestCase
     /** @var BaseModel[] */
     protected array $createdModels = [];
 
-    public function testUserScoreNightShift(): void
+    /**
+     * @return array{0: string, 1: string, 2: bool, 3: float}[]
+     */
+    public static function nightShiftScoreData(): array
+    {
+        // Night is from 2 to 6, $start, $end, $freeloaded, $score
+        return [
+            'starts before night' => ['2020-03-02 1:00', '2020-03-02 4:00', false, 5],
+            'only day'            => ['2020-03-02 10:00', '2020-03-02 12:00', false, 2],
+            'spans midnight'      => ['2020-03-02 22:00', '2020-03-03 4:00', false, 8],
+            'multiple nights'     => ['2020-03-02 0:00', '2020-03-04 0:00', false, 56],
+            'freeloaded'          => ['2020-03-02 1:00', '2020-03-02 4:00', true, -6],
+        ];
+    }
+
+    #[DataProvider('nightShiftScoreData')]
+    public function testUserScoreNightShift(string $start, string $end, bool $freeloaded, float $score): void
     {
         $user = new User(['name' => 'gn8', 'email' => 'g@n.8', 'password' => '', 'api_key' => '']);
         $user->save();
@@ -52,8 +69,8 @@ class GoodieTest extends ApplicationFeatureTestCase
         $this->createdModels[] = $location;
         $shift = new Shift([
             'title' => 'Shift',
-            'start' => Carbon::create('2020-03-02 1:00'),
-            'end' => Carbon::create('2020-03-02 4:00'),
+            'start' => Carbon::create($start),
+            'end' => Carbon::create($end),
             'shift_type_id' => $shiftType->id,
             'location_id' => $location->id,
             'created_by' => $user->id,
@@ -69,13 +86,14 @@ class GoodieTest extends ApplicationFeatureTestCase
             'user_id' => $user->id,
             'shift_id' => $shift->id,
             'angel_type_id' => $angelType->id,
+            'freeloaded_by' => $freeloaded ? $user->id : null,
         ]);
         $shiftEntry->save();
         $this->createdModels[] = $shiftEntry;
 
         $result = Goodie::userScore($user);
 
-        $this->assertEquals(9.87, round($result, 2));
+        $this->assertEquals(round(3.87 + $score, 2), round($result, 2));
     }
 
     private function deleteModels(): void

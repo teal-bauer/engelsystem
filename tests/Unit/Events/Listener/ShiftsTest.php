@@ -121,7 +121,11 @@ class ShiftsTest extends TestCase
         );
 
         $this->assertCount(1, $this->user->worklogs);
-        $this->assertEquals($this->shift->isNightShift() ? 4 : 2, $this->user->worklogs[0]->hours);
+        $this->assertEqualsWithDelta(
+            2 * $this->shift->getNightShiftMultiplier(),
+            $this->user->worklogs[0]->hours,
+            0.01
+        );
         $this->assertEquals('Text', $this->user->worklogs[0]->description);
 
         $this->assertTrue($this->log->hasInfoThatContains('Created worklog entry'));
