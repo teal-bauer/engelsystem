@@ -170,7 +170,7 @@ class OAuthController extends BaseController
         // Load user data
         $resourceData = $resourceOwner->toArray();
         if (!empty($config['nested_info'])) {
-            $resourceData = Arr::dot($resourceData);
+            $resourceData = $this->flattenResourceData($resourceData);
         }
 
         $userdata = new Collection($resourceData);
@@ -245,6 +245,25 @@ class OAuthController extends BaseController
                 'responseResourceOwnerId' => $config['id'],
             ]
         );
+    }
+
+    /**
+     * Like Arr::dot but also keeps complete lists, for example groups
+     */
+    protected function flattenResourceData(array $data, string $prefix = ''): array
+    {
+        $flat = [];
+        foreach ($data as $key => $value) {
+            if (!is_array($value) || array_is_list($value)) {
+                $flat[$prefix . $key] = $value;
+            }
+
+            if (is_array($value)) {
+                $flat += $this->flattenResourceData($value, $prefix . $key . '.');
+            }
+        }
+
+        return $flat;
     }
 
     protected function getId(string $providerName, ResourceOwner $resourceOwner): mixed

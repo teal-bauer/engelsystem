@@ -36,6 +36,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[CoversMethod(OAuthController::class, '__construct')]
 #[CoversMethod(OAuthController::class, 'index')]
 #[CoversMethod(OAuthController::class, 'handleArrive')]
+#[CoversMethod(OAuthController::class, 'flattenResourceData')]
 #[CoversMethod(OAuthController::class, 'getId')]
 #[CoversMethod(OAuthController::class, 'getProvider')]
 #[CoversMethod(OAuthController::class, 'handleOAuthError')]
@@ -490,6 +491,7 @@ class OAuthControllerTest extends TestCase
             'username' => 'nested.name',
             'first_name' => 'nested.first',
             'last_name' => 'nested.last',
+            'groups' => 'nested.groups',
         ]);
         $this->config->set('oauth', $config);
 
@@ -508,6 +510,7 @@ class OAuthControllerTest extends TestCase
                     'email' => 'foo.bar@localhost',
                     'first' => 'Test',
                     'last' => 'Tester',
+                    'groups' => ['/foo', '/bar'],
                 ],
             ],
             $this->atLeastOnce()
@@ -542,8 +545,8 @@ class OAuthControllerTest extends TestCase
         $this->assertEquals('foo.bar@localhost', $this->session->get('form-data-email'));
         $this->assertEquals('Test', $this->session->get('form-data-firstname'));
         $this->assertEquals('Tester', $this->session->get('form-data-lastname'));
+        $this->assertEquals(['/foo', '/bar'], $this->session->get('oauth2_groups'));
     }
-
 
     public function testConnect(): void
     {
