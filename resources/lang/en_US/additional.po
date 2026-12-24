@@ -170,6 +170,9 @@ msgstr "Unable to find account"
 msgid "oauth.provider-not-found"
 msgstr "Unable to find OAuth provider"
 
+msgid "oauth.shared_user_groups"
+msgstr "Multiple SSO providers map the same groups: %s. The provider of the last login overwrites the membership."
+
 msgid "oauth.invalid_request"
 msgstr "The OAuth-Provider rejected the request due to a missing or invalid parameter."
 

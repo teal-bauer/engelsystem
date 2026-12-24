@@ -1,6 +1,8 @@
 <?php
 
 use Engelsystem\Events\DataEvent;
+use Engelsystem\Events\Listener\OAuth2;
+use Engelsystem\Models\Group;
 use Engelsystem\Models\Question;
 use Engelsystem\UserHintsRenderer;
 
@@ -23,6 +25,7 @@ function header_render_hints()
         $hints_renderer->addHint(user_ifsg_certificate_required_hint());
 
         // Important hints:
+        $hints_renderer->addHint(oauth_shared_user_groups_hint(), true);
         $hints_renderer->addHint(render_user_freeloader_hint(), true);
         $hints_renderer->addHint(render_user_email_hint(), true);
         $hints_renderer->addHint(render_user_arrived_hint(true), true);
@@ -37,6 +40,22 @@ function header_render_hints()
     }
 
     return '';
+}
+
+function oauth_shared_user_groups_hint(): ?string
+{
+    if (!auth()->can('config.edit')) {
+        return null;
+    }
+
+    $groups = app(OAuth2::class)->getSharedUserGroups();
+    if (!$groups) {
+        return null;
+    }
+
+    $names = Group::whereIn('id', $groups)->pluck('name')->implode(', ');
+
+    return htmlspecialchars(__('oauth.shared_user_groups', [$names]));
 }
 
 function make_navigation(): array

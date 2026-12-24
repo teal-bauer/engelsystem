@@ -68,6 +68,22 @@ class OAuth2
     }
 
     /**
+     * User groups mapped by more than one provider: The provider of the last login decides about the membership
+     *
+     * @return int[]
+     */
+    public function getSharedUserGroups(): array
+    {
+        return collect($this->config)
+            ->flatMap(fn($config) => array_unique(Arr::flatten($config['user_groups'] ?? [])))
+            ->duplicates()
+            ->unique()
+            ->diff([$this->auth->getDefaultRole()])
+            ->values()
+            ->all();
+    }
+
+    /**
      * Makes the memberships of all groups mentioned in the mapping match the SSO groups, other groups are not changed
      */
     protected function syncUserGroups(string $providerName, User $user, ?array $ssoGroups): void

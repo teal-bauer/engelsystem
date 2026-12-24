@@ -175,6 +175,9 @@ msgstr "Account nicht gefunden"
 msgid "oauth.provider-not-found"
 msgstr "OAuth-Provider nicht gefunden"
 
+msgid "oauth.shared_user_groups"
+msgstr "Mehrere SSO-Provider ordnen dieselben Gruppen zu: %s. Der Provider des letzten Logins überschreibt die Mitgliedschaft."
+
 msgid "oauth.invalid_request"
 msgstr "Der OAuth-Provider lehnt die Anfrage aufgrund eines ungültigen oder fehlenden Parameters ab."
 

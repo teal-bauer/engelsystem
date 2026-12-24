@@ -866,6 +866,7 @@ return [
                             // Groups to user group (permissions) mapping by ID (optional)
                             // Synced on each login: Mapped user groups are removed if the user is in none of
                             // their SSO groups, even when assigned manually. Other user groups are not changed.
+                            // Don't map the same user group in multiple providers, they would overwrite each other.
                             'user_groups' => [
                                 '/Heaven' => 60, // 60 = Shift Coordinator
                                 '/Admins' => [60, 65, 80], // 65 = Team Coordinator, 80 = Bureaucrat
