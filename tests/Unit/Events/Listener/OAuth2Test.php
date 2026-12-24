@@ -9,18 +9,21 @@ use Engelsystem\Events\Listener\OAuth2;
 use Engelsystem\Events\OAuth2Event as OAuth2Event;
 use Engelsystem\Helpers\Authenticator;
 use Engelsystem\Models\AngelType;
+use Engelsystem\Models\Group;
 use Engelsystem\Models\User\User;
 use Engelsystem\Models\UserAngelType;
 use Engelsystem\Test\Unit\HasDatabase;
 use Engelsystem\Test\Unit\TestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
 use Psr\Log\Test\TestLogger;
 
 #[CoversMethod(OAuth2::class, 'login')]
 #[CoversMethod(OAuth2::class, 'syncTeams')]
+#[CoversMethod(OAuth2::class, 'syncUserGroups')]
 #[CoversMethod(OAuth2::class, '__construct')]
 #[CoversMethod(OAuth2::class, 'getSsoTeams')]
 #[AllowMockObjectsWithoutExpectations]
@@ -158,6 +161,47 @@ class OAuth2Test extends TestCase
 
         $this->assertTrue($this->log->hasInfoThatContains('supporter'));
         $this->assertTrue($this->log->hasInfoThatContains('confirmed'));
+    }
+
+    /**
+     * Mapping: /one => 101, /many => [101, 102, 103], 103 is the default group and 104 is not mapped
+     *
+     * @return array<string, array{array<string, mixed>, int[], int[]}> Userdata, groups before, groups after
+     */
+    public static function syncUserGroupsProvider(): array
+    {
+        return [
+            'add one'                      => [['groups_key' => ['/one']], [103], [101, 103]],
+            'single group as string'       => [['groups_key' => '/one'], [103], [101, 103]],
+            'add multiple'                 => [['groups_key' => ['/many']], [103], [101, 102, 103]],
+            'overlapping groups'           => [['groups_key' => ['/one', '/many']], [101], [101, 102, 103]],
+            'remove not granted'           => [['groups_key' => ['/one']], [101, 102, 103], [101, 103]],
+            'keep default and not mapped'  => [['groups_key' => ['/other']], [101, 102, 103, 104], [103, 104]],
+            'remove when in no groups'     => [['groups_key' => []], [102, 103], [103]],
+            'keep without any information' => [['foo' => 'bar'], [102, 103], [102, 103]],
+        ];
+    }
+
+    #[DataProvider('syncUserGroupsProvider')]
+    public function testLoginSyncUserGroups(array $userdata, array $before, array $after): void
+    {
+        foreach ([101, 102, 103, 104] as $id) {
+            Group::factory()->create(['id' => $id]);
+        }
+        $this->user->groups()->attach($before);
+        $this->config->set('oauth', ['test-provider' => [
+            'groups' => 'groups_key',
+            'user_groups' => ['/one' => 101, '/many' => [101, 102, 103]],
+        ]]);
+        $this->setExpects($this->auth, 'user', null, $this->user);
+        $this->setExpects($this->auth, 'getDefaultRole', null, 103, $this->any());
+
+        $instance = new OAuth2($this->config, $this->log, $this->auth);
+        $instance->login(new OAuth2Event('oauth2.login', 'test-provider', collect($userdata)));
+
+        $this->assertEqualsCanonicalizing($after, $this->user->groups()->pluck('groups.id')->all());
+        $this->assertSame($before !== $after, $this->log->hasInfoThatContains('Updated groups'));
+        $this->assertSame(!isset($userdata['groups_key']), $this->log->hasWarningThatContains('Not updating groups'));
     }
 
     public function testGetSsoTeamsNotConfigured(): void

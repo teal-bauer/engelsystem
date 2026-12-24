@@ -8,6 +8,7 @@ use Engelsystem\Config\Config;
 use Engelsystem\Events\OAuth2Event;
 use Engelsystem\Helpers\Authenticator;
 use Engelsystem\Models\AngelType;
+use Engelsystem\Models\Group;
 use Engelsystem\Models\User\User;
 use Illuminate\Support\Arr;
 use Psr\Log\LoggerInterface;
@@ -27,9 +28,12 @@ class OAuth2
         $user = $this->auth->user();
         $ssoTeams = $this->getSsoTeams($provider);
         $groupsKey = ($this->config[$provider] ?? [])['groups'] ?? 'groups';
-        $userGroups = $event->userdata->get($groupsKey, []);
+        $userGroups = $event->userdata->get($groupsKey);
+        $userGroups = is_null($userGroups) ? null : Arr::wrap($userGroups);
 
-        foreach ($userGroups as $groupName) {
+        $this->syncUserGroups($provider, $user, $userGroups);
+
+        foreach ($userGroups ?? [] as $groupName) {
             if (!isset($ssoTeams[$groupName])) {
                 continue;
             }
@@ -61,6 +65,47 @@ class OAuth2
         }
 
         return $teams;
+    }
+
+    /**
+     * Makes the memberships of all groups mentioned in the mapping match the SSO groups, other groups are not changed
+     */
+    protected function syncUserGroups(string $providerName, User $user, ?array $ssoGroups): void
+    {
+        $mapping = array_map(Arr::wrap(...), $this->config[$providerName]['user_groups'] ?? []);
+        if (!$mapping) {
+            return;
+        }
+
+        if (is_null($ssoGroups)) {
+            $this->log->warning(
+                'SSO {provider}: Not updating groups of {user}, provider did not send any group information',
+                ['provider' => $providerName, 'user' => $user->name]
+            );
+            return;
+        }
+
+        $granted = Arr::flatten(Arr::only($mapping, $ssoGroups));
+        $revoked = array_diff(Arr::flatten($mapping), $granted, [$this->auth->getDefaultRole()]);
+
+        $added = Group::whereIn('id', $granted)->whereNotIn('id', $user->groups()->pluck('groups.id'))->get();
+        $removed = $user->groups()->whereIn('groups.id', $revoked)->get();
+        if ($added->isEmpty() && $removed->isEmpty()) {
+            return;
+        }
+
+        $user->groups()->attach($added);
+        $user->groups()->detach($removed);
+
+        $this->log->info(
+            'SSO {provider}: Updated groups of {user}, added: {added}, removed: {removed}',
+            [
+                'provider' => $providerName,
+                'user'     => sprintf('%s (%u)', $user->name, $user->id),
+                'added'    => $added->implode('name', ', ') ?: '-',
+                'removed'  => $removed->implode('name', ', ') ?: '-',
+            ]
+        );
     }
 
     protected function syncTeams(string $providerName, User $user, array $ssoTeam): void
